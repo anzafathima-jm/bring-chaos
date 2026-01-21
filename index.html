@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Scenario Chaos</title>
+
+<style>
+:root {
+  --purple: #c9b6ff;
+  --purple-dark: #8b7cff;
+  --soft: #f6f4ff;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Poppins", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(120deg, white, var(--soft));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app {
+  width: 95%;
+  max-width: 420px;
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+.header {
+  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  color: white;
+  padding: 20px;
+  text-align: center;
+}
+
+.content {
+  padding: 22px;
+  min-height: 520px;
+  position: relative;
+}
+
+.hidden { display: none; }
+
+.card {
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 22px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.big-text {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: #444;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  font-size: 1rem;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+/* ---------- SHUFFLE ---------- */
+
+#shuffle {
+  position: relative;
+  width: 100%;
+  height: 360px; /* lowered so button comes up */
+  background: linear-gradient(120deg, white, var(--soft));
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.divider {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  background: rgba(140,120,255,0.4);
+  opacity: 0;
+  transition: 1s ease;
+}
+
+.team-label {
+  position: absolute;
+  top: 12px;
+  font-weight: 600;
+  color: #8b7cff;
+  opacity: 0;
+  transition: 1s ease;
+}
+
+#labelA { left: 18%; }
+#labelB { right: 18%; }
+
+.ball {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at top left, #ffffff, #c9b6ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: #5b4fd8;
+  box-shadow: 0 10px 25px rgba(140,120,255,0.25);
+  transition: all 2s cubic-bezier(.22,.61,.36,1);
+  opacity: 0;
+}
+
+.fade-in { opacity: 1; }
+
+/* ---------- FLIP REVEAL ---------- */
+
+.flip-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 420px;
+  gap: 20px;
+}
+
+.flip-text {
+  font-size: 1.1rem;
+  color: #666;
+}
+
+.flip-card {
+  width: 220px;
+  height: 140px;
+  perspective: 1000px;
+}
+
+.flip-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transition: transform 1s cubic-bezier(.4,.2,.2,1);
+  transform-style: preserve-3d;
+}
+
+.flip-card.flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.flip-front {
+  background: linear-gradient(135deg, #eee, #f9f9ff);
+  color: #777;
+}
+
+.flip-back {
+  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  color: white;
+  transform: rotateY(180deg);
+  box-shadow: 0 10px 25px rgba(140,120,255,0.35);
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div class="header">
+    <h2>🎭 Scenario Chaos</h2>
+    <p>Create. Collide. Confuse.</p>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div id="home">
+      <div class="card">
+        <h3>How many players?</h3>
+        <input id="players" type="number" placeholder="Enter total players">
+      </div>
+      <button onclick="goNumbers()">Continue</button>
+    </div>
+
+    <!-- TAKE NUMBERS -->
+    <div id="numbers" class="hidden">
+      <div class="card">
+        <h3>Take Your Numbers</h3>
+        <p class="big-text">
+          Everyone sit in a line or circle.<br><br>
+          Count from left to right.<br><br>
+          Take numbers starting from <b>1</b>.<br><br>
+          Remember your number.<br>
+          Don’t forget it.
+        </p>
+      </div>
+      <button onclick="goShuffle()">We have our numbers</button>
+    </div>
+
+    <!-- SHUFFLE -->
+    <div id="shuffleScreen" class="hidden">
+      <div id="shuffle">
+        <div class="divider" id="divider"></div>
+        <div class="team-label" id="labelA">Team A</div>
+        <div class="team-label" id="labelB">Team B</div>
+      </div>
+      <button onclick="goFlip()">Next</button>
+    </div>
+
+    <!-- FLIP -->
+    <div id="flipScreen" class="hidden">
+      <div class="flip-area">
+        <div class="flip-text">The first performing team is…</div>
+
+        <div class="flip-card" id="flipCard" onclick="flipTeam()">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">Tap to reveal</div>
+            <div class="flip-face flip-back" id="teamResult">TEAM A</div>
+          </div>
+        </div>
+
+        <div class="flip-text" id="afterFlip" style="opacity:0;">(Next: pass the phone)</div>
+      </div>
+    </div>
+
+<!-- PASS PHONE -->
+<div id="passScreen" class="hidden">
+  <div class="card">
+    <h2 id="passTitle">Pass the phone</h2>
+    <p class="big-text" id="passText">
+      Pass the phone to the performing team.
+    </p>
+  </div>
+
+  <button onclick="startRoles()">
+    Reveal roles
+  </button>
+</div>
+
+<!-- ROLE REVEAL -->
+<div id="roleScreen" class="hidden">
+  <div class="card">
+    <h2 id="roleTitle">Role Reveal</h2>
+    <p class="big-text" id="roleText">
+      Pass the phone to the next player.
+    </p>
+  </div>
+
+  <button id="roleBtn" onclick="revealRole()">
+    Reveal role
+  </button>
+</div>
+
+  <!-- SCENARIO -->
+  <div id="scenarioScreen" class="hidden">
+    <div class="card">
+      <h2>Scenario</h2>
+      <p class="big-text" id="scenarioText">
+        You are all in a hospital waiting room.  
+        Something feels very wrong, but nobody knows why.
+      </p>
+    </div>
+
+    <button onclick="goPerformance()">
+      Start performance
+    </button>
+  </div>
+
+  <!-- PERFORMANCE -->
+  <div id="performanceScreen" class="hidden">
+    <div class="card">
+      <h2 id="performTitle">Team A is performing</h2>
+      <p class="big-text" id="timerText">02:00</p>
+      <p class="big-text" style="opacity:0.7;">Act out the scenario.</p>
+    </div>
+    <button id="startPerformBtn" onclick="startPerformance()">
+     Start performance
+    </button>
+
+    <button onclick="endPerformance()" style="background:#ddd;color:#333;">
+      End performance
+    </button>
+
+    <button onclick="endGame()" style="background:#ffd6d6;color:#8b0000;">
+    End game
+    </button>
+  </div>
+
+
+  <!-- RATING -->
+<div id="ratingScreen" class="hidden">
+  <div class="card">
+    <h2 id="ratingTurnTitle">Judging</h2>
+    <p class="big-text" id="ratingTurnText">
+      Pass the phone to the judge.
+    </p>
+  </div>
+
+  <div class="card hidden" id="starCard">
+    <h3>Tap your rating</h3>
+    <div>
+      <button onclick="giveRating(1)">⭐</button>
+      <button onclick="giveRating(2)">⭐⭐</button>
+      <button onclick="giveRating(3)">⭐⭐⭐</button>
+      <button onclick="giveRating(4)">⭐⭐⭐⭐</button>
+      <button onclick="giveRating(5)">⭐⭐⭐⭐⭐</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="ratingResultCard">
+    <h3 id="ratingResultText">Result</h3>
+    <button onclick="nextRound()">Next round</button>
+  </div>
+</div>
+
+
+
+
+
+
+</div>
+
+<script>
+let balls = [];
+let totalPlayers = 0;
+let firstTeam = "A";
+let teamA = [];
+let teamB = [];
+let performingTeamNumbers = [];
+// ---------- STORY MEMORY ----------
+let storyMemory = {
+  rounds: [],
+  chaosUsed: [],
+  lastScenario: "",
+  tone: "normal"
+};
+
+
+// ---------- MEMORY ENGINE ----------
+let usedChaosRoles = [];
+let usedConnectionRoles = [];
+let usedNeutralRoles = [];
+
+// ---------- AI MOCK ENGINE ----------
+
+const aiScenarios = [
+  "You are all astronauts on a space station when the oxygen starts dropping. One of you knows the truth.",
+  "You are guests at a wedding. The bride has just disappeared.",
+  "You are employees in a company where nobody remembers what the company actually does.",
+  "You are in a fantasy kingdom. One of you is not from this world.",
+  "You are trapped in a mall after closing time. Something is moving inside."
+];
+
+async function generateScenarioFromAI() {
+  const res = await fetch("http://localhost:3000/generate/scenario", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" }
+  });
+
+  const data = await res.json();
+  return data.scenario;
+}
+async function generateRolesFromAI(count) {
+  let roles = [];
+
+  for (let i = 0; i < count; i++) {
+    const res = await fetch("http://localhost:3000/generate/role", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ players: count })
+    });
+
+    const data = await res.json();
+    roles.push(data.role);
+  }
+
+  return roles;
+}
+
+
+
+// ---------- CHAOS ROLE ENGINE ----------
+
+// 🔴 CHAOS ROLES
+const chaosRoles = [
+  "You will secretly ruin the logic and the scene.",
+  "You must slowly change what this scene is about.",
+  "Tell different people different versions of reality.",
+  "Turn clear moments into confusion.",
+  "Create emotional chaos without being obvious.",
+  "Introduce fake facts confidently.",
+  "Quietly redirect the whole scene.",
+  "Make two people misunderstand each other."
+];
+
+// 🔵 CONNECTION ROLES
+const connectionRoles = [
+  "You are secretly in love with someone here.",
+  "You are related to someone here.",
+  "You are hiding a past with someone here.",
+  "You depend on someone here.",
+  "You are protecting someone here.",
+  "You are suspicious of one person here.",
+  "You are someone’s ex.",
+  "You are working secretly with someone here."
+];
+
+// ⚪ NEUTRAL ROLES
+const neutralRoles = [
+  "You want attention.",
+  "You are scared something bad will happen.",
+  "You want control of the situation.",
+  "You trust people too easily.",
+  "You don’t trust anyone.",
+  "You are hiding something small.",
+  "You are very curious about everyone."
+];
+
+function pickWithMemory(source, used, count) {
+  let fresh = source.filter(r => !used.includes(r));
+
+  // if not enough new ones, reset memory for that type
+  if (fresh.length < count) {
+    used.length = 0;
+    fresh = [...source];
+  }
+
+  let shuffled = [...fresh].sort(() => Math.random() - 0.5);
+  let chosen = shuffled.slice(0, count);
+
+  used.push(...chosen); // remember them
+  return chosen;
+}
+
+
+function generateChaosRoleSet(playerCount) {
+  let roles = [];
+
+  // 🔴 always one chaos role
+  let chaosPicked = pickWithMemory(chaosRoles, usedChaosRoles, 1);
+  roles.push(...chaosPicked);
+
+  // 🔵 connection roles
+  let connectionCount = Math.max(1, Math.floor(playerCount * 0.35));
+  roles.push(...pickWithMemory(connectionRoles, usedConnectionRoles, connectionCount));
+
+  // ⚪ neutral roles
+  let remaining = playerCount - roles.length;
+  roles.push(...pickWithMemory(neutralRoles, usedNeutralRoles, remaining));
+
+  // ✅ SAVE CHAOS INTO STORY MEMORY
+  storyMemory.chaosUsed.push(...chaosPicked);
+
+  // 🎲 shuffle and return
+  return roles.sort(() => Math.random() - 0.5);
+}
+
+
+
+function goNumbers() {
+  home.classList.add("hidden");
+  numbers.classList.remove("hidden");
+}
+
+function goShuffle() {
+  totalPlayers = parseInt(players.value);
+  numbers.classList.add("hidden");
+  shuffleScreen.classList.remove("hidden");
+  createBalls();
+  setTimeout(spreadBalls, 300);
+  setTimeout(splitTeams, 2500);
+}
+
+function goFlip() {
+  shuffleScreen.classList.add("hidden");
+  flipScreen.classList.remove("hidden");
+
+  firstTeam = Math.random() > 0.5 ? "A" : "B";
+  teamResult.innerText = "TEAM " + firstTeam;
+
+  performingTeamNumbers = firstTeam === "A" ? teamA : teamB;
+}
+
+
+function flipTeam() {
+  flipCard.classList.add("flipped");
+
+  setTimeout(()=> {
+    afterFlip.style.opacity = 1;
+
+    setTimeout(goPassPhone, 1200);
+  }, 900);
+}
+
+
+function createBalls() {
+  const area = document.getElementById("shuffle");
+  balls = [];
+  area.querySelectorAll(".ball").forEach(b => b.remove());
+
+  for(let i=1;i<=totalPlayers;i++){
+    const ball = document.createElement("div");
+    ball.className = "ball";
+    ball.innerText = i;
+    ball.style.left = "50%";
+    ball.style.top = "50%";
+    ball.style.transform = "translate(-50%, -50%)";
+    area.appendChild(ball);
+    balls.push(ball);
+    setTimeout(()=>ball.classList.add("fade-in"),100);
+  }
+}
+
+function spreadBalls() {
+  balls.forEach(ball=>{
+    ball.style.left = Math.random()*80 + "%";
+    ball.style.top = Math.random()*80 + "%";
+  });
+}
+
+function splitTeams() {
+  divider.style.opacity = 1;
+  labelA.style.opacity = 1;
+  labelB.style.opacity = 1;
+
+  let shuffled = [...balls].sort(()=>Math.random()-0.5);
+  let mid = Math.ceil(shuffled.length/2);
+
+  teamA = [];
+  teamB = [];
+
+  shuffled.slice(0,mid).forEach((ball,i)=>{
+    ball.style.left="22%";
+    ball.style.top=(18+i*12)+"%";
+    teamA.push(ball.innerText); // STORE NUMBER
+  });
+
+  shuffled.slice(mid).forEach((ball,i)=>{
+    ball.style.left="72%";
+    ball.style.top=(18+i*12)+"%";
+    teamB.push(ball.innerText); // STORE NUMBER
+  });
+
+  console.log("Team A:", teamA);
+  console.log("Team B:", teamB);
+}
+
+
+
+
+function goPassPhone() {
+  flipScreen.classList.add("hidden");
+  passScreen.classList.remove("hidden");
+
+  passTitle.innerText = "Pass the phone to Team " + firstTeam;
+  passText.innerHTML =
+    "Only <b>Team " + firstTeam + "</b> should look at the screen.<br><br>" +
+    "Everyone else, look away.<br><br>" +
+    "When ready, tap below.";
+}
+
+// ---------- ROLE SYSTEM ----------
+
+let performingTeam = [];
+let roleIndex = 0;
+let roleMode = "reveal";
+
+
+let allRoles = [];
+
+
+    async function startRoles()
+{
+        passScreen.classList.add("hidden");
+          roleScreen.classList.remove("hidden");
+
+          // generate fresh AI roles for this team
+          allRoles = await generateRolesSmart(performingTeamNumbers.length);
+
+
+         roleIndex = 0;
+         roleMode = "reveal";
+
+         roleBtn.innerText = "Reveal role";
+         roleBtn.onclick = revealRole;
+
+          roleTitle.innerText = "Number " + performingTeamNumbers[roleIndex];
+         roleText.innerHTML =
+          "Only this player should look.<br><br>Tap below to reveal your role.";
+}
+
+async function generateRolesSmart(playerCount) {
+  let roles = [];
+
+  // 🔴 always one chaos
+  roles.push(await getRole("chaos"));
+
+  // 🔵 connections
+  let connectionCount = Math.max(1, Math.floor(playerCount * 0.35));
+  for (let i = 0; i < connectionCount; i++) {
+    roles.push(await getRole("connection"));
+  }
+
+  // ⚪ neutral
+  while (roles.length < playerCount) {
+    roles.push(await getRole("neutral"));
+  }
+
+  return roles.sort(() => Math.random() - 0.5);
+}
+
+async function getRole(type) {
+  const res = await fetch("http://localhost:3000/generate/role", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type })
+  });
+
+  const data = await res.json();
+  return data.role;
+}
+
+
+
+function revealRole() {
+  if (roleBtn.innerText === "Reveal role") {
+    roleText.innerText = allRoles[roleIndex] || "You have a mysterious role. Improvise.";
+    roleBtn.innerText = "Next player";
+  } else {
+    roleIndex++;
+
+    if (roleIndex < performingTeamNumbers.length) {
+      roleTitle.innerText = "Number " + performingTeamNumbers[roleIndex];
+      roleText.innerHTML =
+        "Pass the phone to the next player.<br><br>Tap to reveal.";
+      roleBtn.innerText = "Reveal role";
+    } else {
+      roleTitle.innerText = "All roles revealed";
+      roleText.innerHTML =
+        "Now pass the phone to the judging team.<br><br>Next: Scenario reveal.";
+      roleBtn.innerText = "Continue";
+      roleBtn.onclick = goScenario;
+    }
+  }
+}
+
+async function goScenario() {
+  roleScreen.classList.add("hidden");
+  scenarioScreen.classList.remove("hidden");
+
+  scenarioText.innerText = "Generating scenario...";
+  scenarioText.innerText = await generateScenarioFromAI();
+}
+
+
+// ---------- PERFORMANCE MODE ----------
+
+let timeLeft = 120; // 2 minutes
+let timerInterval = null;
+
+function goPerformance() {
+  scenarioScreen.classList.add("hidden");
+  performanceScreen.classList.remove("hidden");
+
+  timeLeft = 120;
+  performTitle.innerText = "Team " + firstTeam + " is performing";
+  timerText.innerText = "02:00";
+  startPerformBtn.innerText = "Start performance";
+  startPerformBtn.disabled = false;
+}
+
+function startPerformance() {
+  startPerformBtn.disabled = true;
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+
+    let min = String(Math.floor(timeLeft / 60)).padStart(2,"0");
+    let sec = String(timeLeft % 60).padStart(2,"0");
+    timerText.innerText = `${min}:${sec}`;
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timerText.innerText = "TIME UP";
+      setTimeout(() => {
+        goRating();
+      }, 800);
+    }
+  }, 1000);
+}
+ 
+// ---------- PASS-PHONE RATING SYSTEM ----------
+
+let judgingTeamNumbers = [];
+let judgeIndex = 0;
+let ratings = {};
+
+function goRating() {
+  performanceScreen.classList.add("hidden");
+  ratingScreen.classList.remove("hidden");
+
+  judgingTeamNumbers = firstTeam === "A" ? teamB : teamA;
+  judgeIndex = 0;
+  ratings = {};
+
+  ratingTurnTitle.innerText = "Judging Team";
+  ratingTurnText.innerHTML =
+    "Pass the phone to <b>Number " + judgingTeamNumbers[judgeIndex] + "</b><br><br>" +
+    "Only this judge should look.";
+
+  starCard.classList.remove("hidden");
+  ratingResultCard.classList.add("hidden");
+}
+
+function giveRating(value) {
+  const currentJudge = judgingTeamNumbers[judgeIndex];
+  ratings[currentJudge] = value;
+
+  judgeIndex++;
+
+  if (judgeIndex < judgingTeamNumbers.length) {
+    ratingTurnText.innerHTML =
+      "Pass the phone to <b>Number " + judgingTeamNumbers[judgeIndex] + "</b><br><br>" +
+      "Only this judge should look.";
+  } else {
+    showRatingResult();
+  }
+}
+
+function showRatingResult() {
+  starCard.classList.add("hidden");
+
+  let total = Object.values(ratings).reduce((a,b)=>a+b,0);
+  let avg = (total / judgingTeamNumbers.length).toFixed(2);
+
+  ratingResultText.innerHTML =
+    "Total score: <b>" + total + " ⭐</b><br><br>" +
+    "Average: <b>" + avg + "</b>";
+
+  ratingResultCard.classList.remove("hidden");
+
+  storyMemory.rounds.push({
+  performingTeam: firstTeam,
+  scenario: scenarioText.innerText,
+  chaosRoles: [...usedChaosRoles],
+  averageScore: ratingResultText.innerText,
+  time: new Date().toLocaleTimeString()
+});
+
+storyMemory.lastScenario = scenarioText.innerText;
+
+}
+
+function nextRound() {
+  ratingScreen.classList.add("hidden");
+
+  firstTeam = firstTeam === "A" ? "B" : "A";
+  performingTeamNumbers = firstTeam === "A" ? teamA : teamB;
+
+  // RESET ROLE SYSTEM
+  roleIndex = 0;
+  roleMode = "reveal";
+
+  timeLeft = 120;
+  if (timerInterval) clearInterval(timerInterval);
+
+  goPassPhone();
+}
+
+function endPerformance() {
+  if (timerInterval) clearInterval(timerInterval);
+  goRating();
+}
+
+function endGame() {
+  if (!confirm("End the game and return to start?")) return;
+
+  // stop timer
+  if (timerInterval) clearInterval(timerInterval);
+
+  // hide all screens
+  home.classList.remove("hidden");
+  numbers.classList.add("hidden");
+  shuffleScreen.classList.add("hidden");
+  flipScreen.classList.add("hidden");
+  passScreen.classList.add("hidden");
+  roleScreen.classList.add("hidden");
+  scenarioScreen.classList.add("hidden");
+  performanceScreen.classList.add("hidden");
+  ratingScreen.classList.add("hidden");
+
+  // RESET ALL GAME DATA
+  balls = [];
+  teamA = [];
+  teamB = [];
+  performingTeamNumbers = [];
+  judgingTeamNumbers = [];
+  ratings = {};
+
+  totalPlayers = 0;
+  firstTeam = "A";
+
+  roleIndex = 0;
+  roleMode = "reveal";
+  judgeIndex = 0;
+
+  timeLeft = 120;
+
+  usedChaosRoles = [];
+  usedConnectionRoles = [];
+  usedNeutralRoles = [];
+
+  // RESET UI PARTS
+  players.value = "";
+  flipCard.classList.remove("flipped");
+  afterFlip.style.opacity = 0;
+
+  // clear balls from shuffle screen
+  document.querySelectorAll(".ball").forEach(b => b.remove());
+  storyMemory = {
+  rounds: [],
+  chaosUsed: [],
+  lastScenario: "",
+  tone: "normal"
+};
+
+}
+
+
+
+
+</script>
+
+</body>
+</html>
