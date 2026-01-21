@@ -386,7 +386,7 @@ const aiScenarios = [
 ];
 
 async function generateScenarioFromAI() {
-  const res = await fetch("http://localhost:3000/generate/scenario", {
+  const res = await fetch("https://bring-chaos.onrender.com/generate/scenario", {
     method: "POST",
     headers: { "Content-Type": "application/json" }
   });
@@ -398,7 +398,7 @@ async function generateRolesFromAI(count) {
   let roles = [];
 
   for (let i = 0; i < count; i++) {
-    const res = await fetch("http://localhost:3000/generate/role", {
+    const res = await fetch("https://bring-chaos.onrender.com/generate/role", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ players: count })
@@ -644,7 +644,7 @@ async function generateRolesSmart(playerCount) {
 }
 
 async function getRole(type) {
-  const res = await fetch("http://localhost:3000/generate/role", {
+  const res = await fetch("https://bring-chaos.onrender.com/generate/role", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type })
@@ -867,3 +867,4 @@ function endGame() {
 
 </body>
 </html>
+
