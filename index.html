@@ -658,7 +658,7 @@ async function getRole(type) {
 
 function revealRole() {
   if (roleBtn.innerText === "Reveal role") {
-    roleText.innerText = allRoles[roleIndex] || "You have a mysterious role. Improvise.";
+    if (!allRoles.length) {   roleText.innerText = "Connecting to chaos failed. Try again.";   return; }  roleText.innerText = allRoles[roleIndex];
     roleBtn.innerText = "Next player";
   } else {
     roleIndex++;
@@ -867,4 +867,5 @@ function endGame() {
 
 </body>
 </html>
+
 
