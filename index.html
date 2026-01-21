@@ -603,25 +603,26 @@ let roleMode = "reveal";
 let allRoles = [];
 
 
-    async function startRoles()
-{
-        passScreen.classList.add("hidden");
-          roleScreen.classList.remove("hidden");
+    async function startRoles() {
+  // 🔥 FULL HARD RESET
+  roleIndex = 0;
+  roleMode = "reveal";
+  allRoles = [];
 
-          // generate fresh AI roles for this team
-          allRoles = await generateRolesSmart(performingTeamNumbers.length);
+  roleBtn.onclick = revealRole;   // VERY IMPORTANT
+  roleBtn.innerText = "Reveal role";
 
+  passScreen.classList.add("hidden");
+  roleScreen.classList.remove("hidden");
 
-         roleIndex = 0;
-         roleMode = "reveal";
+  // generate fresh AI roles
+  allRoles = await generateRolesSmart(performingTeamNumbers.length);
 
-         roleBtn.innerText = "Reveal role";
-         roleBtn.onclick = revealRole;
-
-          roleTitle.innerText = "Number " + performingTeamNumbers[roleIndex];
-         roleText.innerHTML =
-          "Only this player should look.<br><br>Tap below to reveal your role.";
+  roleTitle.innerText = "Number " + performingTeamNumbers[0];
+  roleText.innerHTML =
+    "Only this player should look.<br><br>Tap below to reveal your role.";
 }
+
 
 async function generateRolesSmart(playerCount) {
   let roles = [];
@@ -657,26 +658,40 @@ async function getRole(type) {
 
 
 function revealRole() {
+
+  if (!allRoles.length) {
+    roleText.innerText = "Roles are not ready yet.";
+    return;
+  }
+
   if (roleBtn.innerText === "Reveal role") {
-    if (!allRoles.length) {   roleText.innerText = "Connecting to chaos failed. Try again.";   return; }  roleText.innerText = allRoles[roleIndex];
+
+    roleText.innerText = allRoles[roleIndex];
     roleBtn.innerText = "Next player";
+
   } else {
+
     roleIndex++;
 
     if (roleIndex < performingTeamNumbers.length) {
+
       roleTitle.innerText = "Number " + performingTeamNumbers[roleIndex];
       roleText.innerHTML =
         "Pass the phone to the next player.<br><br>Tap to reveal.";
       roleBtn.innerText = "Reveal role";
+
     } else {
+
       roleTitle.innerText = "All roles revealed";
       roleText.innerHTML =
         "Now pass the phone to the judging team.<br><br>Next: Scenario reveal.";
       roleBtn.innerText = "Continue";
       roleBtn.onclick = goScenario;
+
     }
   }
 }
+
 
 async function goScenario() {
   roleScreen.classList.add("hidden");
@@ -797,6 +812,10 @@ function nextRound() {
 
   timeLeft = 120;
   if (timerInterval) clearInterval(timerInterval);
+  allRoles = [];
+roleIndex = 0;
+roleBtn.onclick = revealRole;
+roleBtn.innerText = "Reveal role";
 
   goPassPhone();
 }
@@ -867,5 +886,6 @@ function endGame() {
 
 </body>
 </html>
+
 
 
