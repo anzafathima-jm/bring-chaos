@@ -495,17 +495,17 @@ function generateChaosRoleSet(playerCount) {
 
 
 function goNumbers() {
-  home.classList.add("hidden");
-  numbers.classList.remove("hidden");
-}
-
-function goShuffle() {
   const count = Number(players.value);
   if (!Number.isInteger(count) || count < 4 || count > 20) {
     alert("Enter a number of players from 4 to 20.");
     return;
   }
-  totalPlayers = count;
+  home.classList.add("hidden");
+  numbers.classList.remove("hidden");
+}
+
+function goShuffle() {
+  totalPlayers = Number(players.value);
   numbers.classList.add("hidden");
   shuffleScreen.classList.remove("hidden");
   createBalls();
