@@ -295,7 +295,7 @@ button {
       </p>
     </div>
 
-    <button onclick="goPerformance()">
+    <button id="scenarioBtn" onclick="goPerformance()">
       Start performance
     </button>
   </div>
@@ -385,33 +385,36 @@ const aiScenarios = [
   "You are trapped in a mall after closing time. Something is moving inside."
 ];
 
-async function generateScenarioFromAI() {
-  const res = await fetch("https://bring-chaos.onrender.com/generate/scenario", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" }
-  });
+const API = "https://bring-chaos.onrender.com/generate";
 
-  const data = await res.json();
-  return data.scenario;
-}
-async function generateRolesFromAI(count) {
-  let roles = [];
-
-  for (let i = 0; i < count; i++) {
-    const res = await fetch("https://bring-chaos.onrender.com/generate/role", {
+// Ask the server, but give up after 8 seconds
+async function askServer(path, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(API + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ players: count })
+      body: JSON.stringify(body || {}),
+      signal: controller.signal
     });
-
-    const data = await res.json();
-    roles.push(data.role);
+    if (!res.ok) throw new Error("Server error " + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
   }
-
-  return roles;
 }
 
-
+async function generateScenarioFromAI() {
+  try {
+    const data = await askServer("/scenario");
+    if (!data.scenario) throw new Error("Empty scenario");
+    return data.scenario;
+  } catch (error) {
+    console.warn("Using a local scenario:", error);
+    return aiScenarios[Math.floor(Math.random() * aiScenarios.length)];
+  }
+}
 
 // ---------- CHAOS ROLE ENGINE ----------
 
@@ -497,7 +500,12 @@ function goNumbers() {
 }
 
 function goShuffle() {
-  totalPlayers = parseInt(players.value);
+  const count = Number(players.value);
+  if (!Number.isInteger(count) || count < 4 || count > 20) {
+    alert("Enter a number of players from 4 to 20.");
+    return;
+  }
+  totalPlayers = count;
   numbers.classList.add("hidden");
   shuffleScreen.classList.remove("hidden");
   createBalls();
@@ -615,8 +623,13 @@ let allRoles = [];
   passScreen.classList.add("hidden");
   roleScreen.classList.remove("hidden");
 
-  // generate fresh AI roles
+  // show loading while roles are fetched
+  roleTitle.innerText = "Getting roles ready";
+  roleText.innerText = "Loading...";
+  roleBtn.disabled = true;
+
   allRoles = await generateRolesSmart(performingTeamNumbers.length);
+  roleBtn.disabled = false;
 
   roleTitle.innerText = "Number " + performingTeamNumbers[0];
   roleText.innerHTML =
@@ -625,33 +638,23 @@ let allRoles = [];
 
 
 async function generateRolesSmart(playerCount) {
-  let roles = [];
+  const connectionCount = Math.max(1, Math.floor(playerCount * 0.35));
+  const types = ["chaos"];
+  for (let i = 0; i < connectionCount; i++) types.push("connection");
+  while (types.length < playerCount) types.push("neutral");
 
-  // 🔴 always one chaos
-  roles.push(await getRole("chaos"));
-
-  // 🔵 connections
-  let connectionCount = Math.max(1, Math.floor(playerCount * 0.35));
-  for (let i = 0; i < connectionCount; i++) {
-    roles.push(await getRole("connection"));
+  try {
+    const roles = await Promise.all(types.map(getRole)); // all at once
+    return roles.sort(() => Math.random() - 0.5);
+  } catch (error) {
+    console.warn("Using local roles:", error);
+    return generateChaosRoleSet(playerCount);
   }
-
-  // ⚪ neutral
-  while (roles.length < playerCount) {
-    roles.push(await getRole("neutral"));
-  }
-
-  return roles.sort(() => Math.random() - 0.5);
 }
 
 async function getRole(type) {
-  const res = await fetch("https://bring-chaos.onrender.com/generate/role", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type })
-  });
-
-  const data = await res.json();
+  const data = await askServer("/role", { type });
+  if (!data.role) throw new Error("Empty role");
   return data.role;
 }
 
@@ -697,8 +700,10 @@ async function goScenario() {
   roleScreen.classList.add("hidden");
   scenarioScreen.classList.remove("hidden");
 
-  scenarioText.innerText = "Generating scenario...";
+  scenarioText.innerText = "Loading...";
+  scenarioBtn.disabled = true;
   scenarioText.innerText = await generateScenarioFromAI();
+  scenarioBtn.disabled = false;
 }
 
 
