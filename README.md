@@ -13,6 +13,3 @@ A pass-and-play party game. Players split into two teams; one team gets secret r
 
 ## Built with
 HTML, CSS and JavaScript. Roles and scenarios are requested from a separate backend; if it does not respond, built-in lists are used.
-
-## My role
-TODO: write what you built yourself.
